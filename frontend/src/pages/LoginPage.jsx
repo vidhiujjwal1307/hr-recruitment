@@ -13,7 +13,7 @@ const fieldStyle = {
   marginTop: '0.35rem',
 };
 
-export default function LoginPage({ onLogin, mode = 'login', onNavigate }) {
+export default function LoginPage({ onLogin, mode = 'login', onNavigate = () => {} }) {
   const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '' });
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);

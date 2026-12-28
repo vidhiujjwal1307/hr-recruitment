@@ -1,62 +1,42 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import Navbar from './components/Navbar';
+import LoginPage from './pages/LoginPage';
+import DashboardPage from './pages/DashboardPage';
 import UploadResumePage from './pages/UploadResumePage';
 import JobPostingPage from './pages/JobPostingPage';
-import MatchResultsPage from './pages/MatchResultsPage';
-import AnalyticsPage from './pages/AnalyticsPage';
-import LoginPage from './pages/LoginPage';
+import CandidatesPage from './pages/CandidatesPage';
+import SchedulePage from './pages/SchedulePage';
 import ProfilePage from './pages/ProfilePage';
-import VideoInterviewPage from './pages/VideoInterviewPage';
-import InterviewsPage from './pages/InterviewsPage';
+import SettingsPage from './pages/SettingsPage';
+import PublicJobsPage from './pages/PublicJobsPage';
+import PublicApplyPage from './pages/PublicApplyPage';
 
-export default function App() {
-  const [activeTab, setActiveTab] = useState('analytics');
-  const [candidateSearch, setCandidateSearch] = useState('');
-  const [matchScores, setMatchScores] = useState({});
-  const [interviewPageKey, setInterviewPageKey] = useState(0);
-  const [route, setRoute] = useState(() => window.location.pathname);
+function RecruiterApp() {
+  const [activeTab, setActiveTab] = useState('dashboard');
   const [isAuthenticated, setIsAuthenticated] = useState(() => Boolean(localStorage.getItem('authToken')));
   const [user, setUser] = useState(() => { try { return JSON.parse(localStorage.getItem('user')); } catch { return null; } });
 
-  useEffect(() => {
-    const handlePopState = () => setRoute(window.location.pathname);
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
-  }, []);
+  const handleLogin = (loggedInUser) => { setUser(loggedInUser); setIsAuthenticated(true); setActiveTab('dashboard'); };
+  const handleLogout = () => { localStorage.removeItem('authToken'); localStorage.removeItem('user'); setUser(null); setIsAuthenticated(false); };
 
-  const navigate = (path) => {
-    window.history.pushState({}, '', path);
-    setRoute(path);
+  if (!isAuthenticated) return <LoginPage onLogin={handleLogin} />;
+
+  const pages = {
+    dashboard: <DashboardPage setActiveTab={setActiveTab} user={user} />,
+    upload: <UploadResumePage />,
+    jobs: <JobPostingPage />,
+    schedule: <SchedulePage />,
+    candidates: <CandidatesPage />,
+    profile: <ProfilePage user={user} onLogout={handleLogout} />,
+    settings: <SettingsPage onLogout={handleLogout} />,
   };
-  const handleLogin = (loggedInUser) => { setUser(loggedInUser); setIsAuthenticated(true); navigate('/'); };
-  const handleLogout = () => { localStorage.removeItem('authToken'); localStorage.removeItem('user'); setUser(null); setIsAuthenticated(false); navigate('/login'); };
-  const rememberMatchScores = (scores, jobId) => setMatchScores((current) => ({
-    ...current,
-    ...Object.fromEntries(Object.entries(scores).map(([id, score]) => [id, { ...score, jobId }])),
-  }));
-  const publicInterviewToken = route.startsWith('/video-interview/') ? route.split('/')[2] : '';
 
-  if (publicInterviewToken) return <VideoInterviewPage token={publicInterviewToken} />;
-  if (!isAuthenticated) return <LoginPage onLogin={handleLogin} mode={route === '/signup' ? 'signup' : 'login'} onNavigate={navigate} />;
+  return <div className="app-shell"><Navbar activeTab={activeTab} setActiveTab={setActiveTab} user={user} onLogout={handleLogout}>{pages[activeTab] || pages.dashboard}</Navbar></div>;
+}
 
-  return (
-    <div className="app-shell">
-      <Navbar activeTab={activeTab} setActiveTab={setActiveTab} user={user} onLogout={handleLogout} onProfile={() => navigate('/profile')} isProfile={route === '/profile'} onNavigate={navigate} onScheduleInterview={() => setInterviewPageKey((key) => key + 1)} onSearch={(query) => { setCandidateSearch(query); setActiveTab('match'); navigate('/'); }}>
-      <main className="app-container">
-        {route === '/profile' ? (
-          <ProfilePage user={user} onLogout={handleLogout} />
-        ) : (
-          <>
-            {activeTab === 'analytics' && <AnalyticsPage onNavigate={setActiveTab} onSessionExpired={handleLogout} user={user} matchScores={matchScores} />}
-            {activeTab === 'upload' && <UploadResumePage />}
-            {activeTab === 'jobs' && <JobPostingPage />}
-            {activeTab === 'match' && <MatchResultsPage initialSearch={candidateSearch} onMatchScores={rememberMatchScores} onNavigate={setActiveTab} />}
-            {activeTab === 'assessments' && <MatchResultsPage mode="assessments" onMatchScores={rememberMatchScores} />}
-            {activeTab === 'interviews' && <InterviewsPage key={interviewPageKey} onSessionExpired={handleLogout} />}
-          </>
-        )}
-      </main>
-      </Navbar>
-    </div>
-  );
+export default function App() {
+  const pathname = window.location.pathname;
+  if (pathname === '/jobs') return <PublicJobsPage />;
+  if (pathname.startsWith('/apply/')) return <PublicApplyPage jobId={pathname.split('/')[2]} />;
+  return <RecruiterApp />;
 }

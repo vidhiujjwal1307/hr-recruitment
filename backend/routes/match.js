@@ -27,6 +27,19 @@ const handleMatch = async (req, res) => {
     if (!job && store.jobs.length > 0) job = store.jobs[0];
 
     const result = await matchCandidateToJob(candidate, job);
+    if (mongoose.connection.readyState === 1 && candidate?._id) {
+      await Candidate.findByIdAndUpdate(candidate._id, {
+        appliedJob: job?._id || candidate.appliedJob,
+        match: {
+          score: result.matchScore,
+          summary: result.summary,
+          reasons: result.reasons,
+          matchedSkills: result.matchedSkills,
+          missingSkills: result.missingSkills,
+          jobId: job?._id,
+        },
+      });
+    }
     return res.json({ success: true, data: result });
   } catch (error) {
     console.error('Error running match:', error);

@@ -2,6 +2,7 @@ function escapeRegex(str) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 const pdfParse = require('pdf-parse');
+const mammoth = require('mammoth');
 const { callLLM } = require('../utils/llmClient');
 
 /**
@@ -44,10 +45,16 @@ function extractFallbackSkills(rawText) {
  * @param {Buffer} fileBuffer - PDF file buffer
  * @returns {Promise<Object>} - Parsed candidate object
  */
-async function parseResume(fileBuffer) {
-  // 1. Extract raw text using pdf-parse
-  const pdfData = await pdfParse(fileBuffer);
-  const rawText = pdfData.text || '';
+async function parseResume(fileBuffer, mimeType = 'application/pdf') {
+  // Extract text from PDF or DOCX.
+  let rawText = '';
+  if (mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+    const docxData = await mammoth.extractRawText({ buffer: fileBuffer });
+    rawText = docxData.value || '';
+  } else {
+    const pdfData = await pdfParse(fileBuffer);
+    rawText = pdfData.text || '';
+  }
 
   console.log('\n=================== [STEP 1: RAW EXTRACTED PDF TEXT] ===================');
   console.log(rawText);

@@ -19,6 +19,7 @@ async function matchCandidateToJob(candidate, job) {
   const matchedSkills = jobReqs.filter((req) =>
     candidateSkills.some((skill) => skill.includes(req) || req.includes(skill))
   );
+  const missingSkills = jobReqs.filter((req) => !matchedSkills.includes(req));
 
   let calculatedScore = jobReqs.length > 0
     ? Math.round((matchedSkills.length / jobReqs.length) * 100)
@@ -50,12 +51,14 @@ Return a valid JSON object with:
       }
       const parsed = JSON.parse(cleaned);
       return {
-        matchScore: parsed.matchScore || calculatedScore,
+        matchScore: Number.isFinite(Number(parsed.matchScore)) ? Math.max(0, Math.min(100, Number(parsed.matchScore))) : calculatedScore,
         summary: parsed.summary || `Strong skills alignment in ${matchedSkills.join(', ') || 'core requirements'}.`,
         reasons: Array.isArray(parsed.reasons) ? parsed.reasons : [
           `Matched skills: ${matchedSkills.join(', ') || 'General domain experience'}`,
           `Candidate brings ${candidateSkills.length} total key skills.`
         ],
+        matchedSkills,
+        missingSkills,
       };
     }
   } catch (error) {
@@ -70,6 +73,8 @@ Return a valid JSON object with:
       `Candidate profile contains ${candidateSkills.length} verified technical skills.`,
       `Evaluated for target role: ${job.title}.`
     ],
+    matchedSkills,
+    missingSkills,
   };
 }
 

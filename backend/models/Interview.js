@@ -27,6 +27,7 @@ const InterviewSchema = new mongoose.Schema(
       default: 'scheduled',
     },
     interviewType: { type: String, default: 'Live Video Interview' },
+    notes: { type: String, default: '' },
     durationMinutes: { type: Number, min: 5, max: 240, default: 30 },
     questions: {
       type: [String],

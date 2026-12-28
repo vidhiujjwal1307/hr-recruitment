@@ -30,10 +30,12 @@ const questionRoutes = require('./routes/questions');
 const scheduleRoutes = require('./routes/schedule');
 const authRoutes = require('./routes/auth');
 const videoInterviewRoutes = require('./routes/videoInterview');
+const publicApplicationRoutes = require('./routes/publicApplications');
 const { requireAuth } = require('./middleware/auth');
 
 // Mount Routes
 app.use('/api/auth', authRoutes);
+app.use('/api/public', publicApplicationRoutes);
 app.use('/api/video-interview', videoInterviewRoutes);
 app.use('/api/resume', requireAuth, resumeRoutes);
 app.use('/api/jobs', requireAuth, jobRoutes);

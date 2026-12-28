@@ -59,7 +59,7 @@ router.put('/:id', async (req, res) => {
 
 const handleSchedule = async (req, res) => {
   try {
-    const { candidateId, jobId, scheduledDate, interviewerEmail, candidateEmail, questions, interviewType, durationMinutes } = req.body;
+    const { candidateId, jobId, scheduledDate, interviewerEmail, candidateEmail, questions, interviewType, durationMinutes, notes } = req.body;
     if (mongoose.connection.readyState !== 1) return res.status(503).json({ success: false, message: 'Interview scheduling is unavailable because the database connection is not active.' });
     if (!candidateId || !jobId || !mongoose.Types.ObjectId.isValid(candidateId) || !mongoose.Types.ObjectId.isValid(jobId)) {
       return res.status(400).json({ success: false, message: 'A valid candidate and job are required.' });
@@ -81,7 +81,9 @@ const handleSchedule = async (req, res) => {
       questions: Array.isArray(questions) ? questions : [],
       interviewType: interviewType || 'Technical Interview',
       durationMinutes: Number(durationMinutes) || 30,
+      notes: String(notes || '').trim(),
     });
+    await Candidate.findByIdAndUpdate(candidateId, { status: 'Interview Scheduled' });
     let savedInterview = await interview.save();
     savedInterview = await Interview.findById(savedInterview._id).populate('candidateId', 'name email skills status').populate('jobId', 'title');
 

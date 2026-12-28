@@ -71,6 +71,15 @@ export const deleteCandidate = async (candidateId) => {
   return response.data;
 };
 
+export const downloadCandidateResume = async (candidateId) => {
+  const response = await apiClient.get(`/resume/candidates/${candidateId}/resume`, { responseType: 'blob' });
+  const url = window.URL.createObjectURL(response.data);
+  const link = document.createElement('a');
+  link.href = url;
+  link.click();
+  window.URL.revokeObjectURL(url);
+};
+
 export const createJob = async (jobData) => {
   const response = await apiClient.post('/jobs', jobData);
   return response.data;
@@ -81,8 +90,35 @@ export const deleteJob = async (jobId) => {
   return response.data;
 };
 
+export const updateJob = async (jobId, jobData) => {
+  const response = await apiClient.put(`/jobs/${jobId}`, jobData);
+  return response.data;
+};
+
+export const updateJobStatus = async (jobId, status) => {
+  const response = await apiClient.patch(`/jobs/${jobId}/status`, { status });
+  return response.data;
+};
+
 export const getJobs = async () => {
   const response = await apiClient.get('/jobs');
+  return response.data;
+};
+
+export const getPublicJobs = async () => {
+  const response = await apiClient.get('/public/jobs');
+  return response.data;
+};
+
+export const getPublicJob = async (jobId) => {
+  const response = await apiClient.get(`/public/jobs/${jobId}`);
+  return response.data;
+};
+
+export const submitPublicApplication = async (jobId, formData) => {
+  const response = await apiClient.post(`/public/jobs/${jobId}/applications`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
   return response.data;
 };
 

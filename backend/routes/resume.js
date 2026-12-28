@@ -5,9 +5,11 @@ const { parseResume } = require('../services/resumeParser');
 const Candidate = require('../models/Candidate');
 const Job = require('../models/Job');
 const VideoInterview = require('../models/VideoInterview');
+const Interview = require('../models/Interview');
 const mongoose = require('mongoose');
 const store = require('../db/store');
 const { callLLM } = require('../utils/llmClient');
+const { matchCandidateToJob } = require('../services/matcher');
 
 const handleUpload = async (req, res) => {
   try {
@@ -15,25 +17,50 @@ const handleUpload = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Please upload a valid PDF resume file.' });
     }
 
-    const parsedData = await parseResume(req.file.buffer);
+    const parsedData = await parseResume(req.file.buffer, req.file.mimetype);
+    const phoneMatch = parsedData.rawText?.match(/(?:\+?\d[\d\s().-]{7,}\d)/);
+    parsedData.phone = parsedData.phone || (phoneMatch ? phoneMatch[0].trim() : '');
+
+    let selectedJob = null;
+    if (req.body.jobId) {
+      if (mongoose.connection.readyState === 1) selectedJob = await Job.findById(req.body.jobId);
+      else selectedJob = store.jobs.find((job) => String(job._id) === String(req.body.jobId));
+    }
 
     let savedCandidate;
     if (mongoose.connection.readyState === 1) {
       const candidate = new Candidate({
         name: parsedData.name,
         email: parsedData.email,
+        phone: parsedData.phone,
+        appliedJob: selectedJob?._id || null,
         skills: parsedData.skills,
         experience: parsedData.experience,
         education: parsedData.education,
         rawText: parsedData.rawText,
+        resumeFileName: req.file.originalname,
+        resumeFile: { data: req.file.buffer, contentType: req.file.mimetype },
         status: 'Applied',
       });
+      if (selectedJob) {
+        const match = await matchCandidateToJob(candidate, selectedJob);
+        candidate.match = {
+          score: match.matchScore,
+          summary: match.summary,
+          reasons: match.reasons,
+          matchedSkills: match.matchedSkills,
+          missingSkills: match.missingSkills,
+          jobId: selectedJob._id,
+        };
+      }
       savedCandidate = await candidate.save();
     } else {
       savedCandidate = {
         _id: 'cand_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
         name: parsedData.name,
         email: parsedData.email,
+        phone: parsedData.phone,
+        appliedJob: selectedJob?._id || null,
         skills: parsedData.skills,
         experience: parsedData.experience,
         education: parsedData.education,
@@ -44,10 +71,23 @@ const handleUpload = async (req, res) => {
       store.candidates.unshift(savedCandidate);
     }
 
+    if (selectedJob && !savedCandidate.match?.score && mongoose.connection.readyState !== 1) {
+      const match = await matchCandidateToJob(savedCandidate, selectedJob);
+      savedCandidate.match = {
+        score: match.matchScore,
+        summary: match.summary,
+        reasons: match.reasons,
+        matchedSkills: match.matchedSkills,
+        missingSkills: match.missingSkills,
+        jobId: selectedJob._id,
+      };
+    }
+
     return res.status(201).json({
       success: true,
       message: 'Resume parsed and candidate saved successfully.',
       data: savedCandidate,
+      match: savedCandidate.match || null,
     });
   } catch (error) {
     console.error('Error handling resume upload:', error);
@@ -267,11 +307,13 @@ const handleGetAnalytics = async (req, res) => {
     let candidateList = [];
     let jobList = [];
     let videoInterviewsList = [];
+    let interviewList = [];
 
     if (mongoose.connection.readyState === 1) {
-      candidateList = await Candidate.find();
+      candidateList = await Candidate.find().populate('appliedJob', 'title');
       jobList = await Job.find();
       videoInterviewsList = await VideoInterview.find();
+      interviewList = await Interview.find({ status: { $ne: 'cancelled' }, scheduledDate: { $gte: new Date() } }).populate('candidateId', 'name').populate('jobId', 'title');
     } else {
       candidateList = store.candidates || [];
       jobList = store.jobs || [];
@@ -279,23 +321,15 @@ const handleGetAnalytics = async (req, res) => {
     }
 
     // Pipeline status distribution
-    const pipelineCounts = {
-      Applied: 0,
-      Screened: 0,
-      Interview: 0,
-      Offered: 0,
-      Rejected: 0,
-    };
+    const pipelineCounts = { Applied: 0, Shortlisted: 0, 'Interview Scheduled': 0, Selected: 0, Rejected: 0 };
 
     const skillCounts = {};
 
     candidateList.forEach((c) => {
       const st = c.status || 'Applied';
-      if (pipelineCounts[st] !== undefined) {
-        pipelineCounts[st]++;
-      } else {
-        pipelineCounts.Applied++;
-      }
+      const normalized = st === 'Screened' ? 'Shortlisted' : st === 'Interview' ? 'Interview Scheduled' : st === 'Offered' ? 'Selected' : st;
+      if (pipelineCounts[normalized] !== undefined) pipelineCounts[normalized]++;
+      else pipelineCounts.Applied++;
 
       if (Array.isArray(c.skills)) {
         c.skills.forEach((skill) => {
@@ -315,13 +349,25 @@ const handleGetAnalytics = async (req, res) => {
     const analyticsData = {
       totalCandidates: candidateList.length,
       totalJobs: jobList.length,
+      activeJobs: jobList.filter((job) => (job.status || 'open') !== 'closed').length,
+      shortlistedCandidates: candidateList.filter((candidate) => ['Shortlisted', 'Selected'].includes(candidate.status)).length,
+      upcomingInterviews: interviewList.length,
       totalVideoInterviews: videoInterviewsList.length,
       pipelineBreakdown: pipelineCounts,
       topSkills,
+      activeJobPostings: jobList.filter((job) => (job.status || 'open') !== 'closed').map((job) => ({
+        id: job._id,
+        title: job.title,
+        applicants: candidateList.filter((candidate) => String(candidate.appliedJob?._id || candidate.appliedJob) === String(job._id)).length,
+        shortlisted: candidateList.filter((candidate) => String(candidate.appliedJob?._id || candidate.appliedJob) === String(job._id) && ['Shortlisted', 'Selected'].includes(candidate.status)).length,
+      })),
+      upcomingInterviewData: interviewList,
       recentCandidates: candidateList.slice(0, 5).map((c) => ({
         id: c._id,
         name: c.name,
         email: c.email,
+        appliedJob: c.appliedJob?.title || '',
+        matchScore: c.match?.score ?? null,
         status: c.status || 'Applied',
         skillsCount: c.skills?.length || 0,
         createdAt: c.createdAt,
@@ -372,6 +418,19 @@ router.post('/', upload.single('resume'), handleUpload);
 
 router.get('/candidates', handleGetCandidates);
 router.get('/', handleGetCandidates);
+
+router.get('/candidates/:id/resume', async (req, res) => {
+  try {
+    if (mongoose.connection.readyState !== 1) return res.status(404).json({ success: false, message: 'Resume file unavailable.' });
+    const candidate = await Candidate.findById(req.params.id).select('resumeFile resumeFileName');
+    if (!candidate?.resumeFile?.data) return res.status(404).json({ success: false, message: 'Resume file not found.' });
+    res.setHeader('Content-Type', candidate.resumeFile.contentType || 'application/octet-stream');
+    res.setHeader('Content-Disposition', `attachment; filename="${candidate.resumeFileName || 'resume'}"`);
+    return res.send(candidate.resumeFile.data);
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+});
 
 router.patch('/candidates/:id/status', handleUpdateStatus);
 router.patch('/:id/status', handleUpdateStatus);

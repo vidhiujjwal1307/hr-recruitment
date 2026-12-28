@@ -7,6 +7,7 @@ const JobSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    department: { type: String, trim: true, default: '' },
     description: {
       type: String,
       required: true,
@@ -15,6 +16,9 @@ const JobSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    experienceRequired: { type: String, trim: true, default: '' },
+    education: { type: String, trim: true, default: '' },
+    employmentType: { type: String, trim: true, default: '' },
     location: {
       type: String,
       default: 'Remote',
