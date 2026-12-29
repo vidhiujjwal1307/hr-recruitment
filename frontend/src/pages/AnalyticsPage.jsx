@@ -36,30 +36,22 @@ function formatInterviewTime(value, now = new Date()) {
 }
 
 function greetingFor(user, now) {
-  const name = user?.name || user?.full_name || user?.username || 'Recruiter';
+  const name = (user?.name || user?.full_name || user?.username || 'Recruiter').split(' ')[0];
   const hour = now.getHours();
-  const day = now.getDay();
-  if (hour < 5) return `🌙 Good evening, ${name} ✨`;
-  if (hour < 12) {
-    if (day === 6) return `🌿 Good morning, ${name} ☕`;
-    if (day === 0) return `☀️ Good morning, ${name} 🌿`;
-    if (day === 1) return `☀️ Good morning, ${name} — let's kick off the week 🚀`;
-    return `☀️ Good morning, ${name} ✨`;
-  }
-  if (hour < 17) return day === 5 ? `✨ Good afternoon, ${name} 🎯` : `🌤️ Good afternoon, ${name} 🚀`;
-  if (day === 5) return `✨ Good evening, ${name} — let's wrap up the week 🎯`;
-  return `🌆 Good evening, ${name} ✨`;
+  if (hour < 12) return `Good morning, ${name}`;
+  if (hour < 17) return `Good afternoon, ${name}`;
+  return `Good evening, ${name}`;
 }
 
 function MetricCard({ label, value, note, icon: Icon, tone, onClick }) {
-  return <button type="button" className="metric-card metric-card-button" onClick={onClick}>
-    <span className="metric-card-top"><span>{label}</span><span className={`metric-icon ${tone}`}><Icon size={17} /></span></span>
+  return <button type="button" className="metric-card" onClick={onClick}>
+    <span className="metric-card-top"><span>{label}</span><span className={`metric-icon ${tone}`}><Icon size={19} /></span></span>
     <strong className="metric-value">{value}</strong><span className="metric-note">{note}</span>
   </button>;
 }
 
 function PanelHeading({ title, detail, action }) {
-  return <div className="panel-heading"><div><h2>{title}</h2>{detail && <p>{detail}</p>}</div>{action || <span className="panel-menu" aria-hidden="true">···</span>}</div>;
+  return <div className="panel-heading"><div><h2>{title}</h2>{detail && <p>{detail}</p>}</div>{action || null}</div>;
 }
 
 function HiringAlert({ alert, onNavigate }) {
@@ -67,7 +59,7 @@ function HiringAlert({ alert, onNavigate }) {
   return <article className={`hiring-alert hiring-alert-${alert.tone}`}>
     <span className="hiring-alert-icon"><Icon size={15} /></span>
     <div className="hiring-alert-copy"><span className="hiring-alert-priority">{alert.priority}</span><strong>{alert.title}</strong><p>{alert.description}</p></div>
-    <button className="hiring-alert-action" onClick={() => onNavigate(alert.target)} aria-label={alert.action}>{alert.action}<ArrowRight size={13} /></button>
+    <button className="hiring-alert-action" onClick={() => onNavigate?.(alert.target === 'match' ? 'candidates' : alert.target)} aria-label={alert.action}>{alert.action}<ArrowRight size={13} /></button>
   </article>;
 }
 
@@ -78,6 +70,7 @@ export default function AnalyticsPage({ onNavigate, onSessionExpired, user, matc
   const [loadErrors, setLoadErrors] = useState({ candidates: '', jobs: '', interviews: '' });
   const [loadedSources, setLoadedSources] = useState({ candidates: false, jobs: false, interviews: false });
   const now = new Date();
+  const navigateTo = (target) => onNavigate?.(target === 'match' ? 'candidates' : target);
 
   const fetchDashboard = async () => {
     setLoading(true);
@@ -193,7 +186,7 @@ export default function AnalyticsPage({ onNavigate, onSessionExpired, user, matc
     {authExpired && <div className="source-auth-expired" role="alert"><span>Your session has expired. Please sign in again.</span><button onClick={() => onSessionExpired?.()}>Sign in again</button></div>}
 
     <section className="metric-grid" aria-label="Recruitment metrics">
-      <MetricCard label="TOTAL CANDIDATES" value={value(totalCandidates, loadedSources.candidates)} note="Across your talent pipeline" icon={FileUser} tone="blue" onClick={() => onNavigate?.('match')} />
+      <MetricCard label="TOTAL CANDIDATES" value={value(totalCandidates, loadedSources.candidates)} note="Across your talent pipeline" icon={FileUser} tone="blue" onClick={() => navigateTo('candidates')} />
       <MetricCard label="JOB POSTINGS" value={value(jobCount, loadedSources.jobs)} note="Active roles in your workspace" icon={BriefcaseBusiness} tone="cyan" onClick={() => onNavigate?.('jobs')} />
       <MetricCard label="INTERVIEWS" value={value(interviewCount, loadedSources.interviews)} note={interviewMetricNote} icon={Clock3} tone="violet" onClick={() => onNavigate?.('interviews')} />
       <MetricCard label="PENDING INTERVIEWS" value={value(pendingInterviewCount, pendingInterviewCount != null)} note="Candidates ready to schedule" icon={Users} tone="green" onClick={() => onNavigate?.('interviews')} />
@@ -202,7 +195,7 @@ export default function AnalyticsPage({ onNavigate, onSessionExpired, user, matc
     <section className="dashboard-grid dashboard-grid-primary">
       <article className="dashboard-panel funnel-panel"><PanelHeading title="Recruitment funnel" detail={loadedSources.candidates ? `${totalCandidates.toLocaleString()} candidates across all stages` : 'Candidate pipeline stages'} />
         {loading && !hasLoaded ? <div className="panel-loading">Loading pipeline…</div> : !loadedSources.candidates ? <div className="empty-panel"><strong>{loadErrors.candidates || 'Candidate data unavailable.'}</strong>{retryButton}</div> : totalCandidates === 0 ? <div className="empty-panel"><span className="empty-icon"><Users size={18} /></span><strong>No candidates yet</strong><p>Upload resumes or add your first candidate.</p><button className="inline-dashboard-action" onClick={() => onNavigate?.('upload')}>Upload Resume <ArrowRight size={13} /></button></div> : <div className="funnel-list">{funnelStages.map((stage) => { const count = counts[stage.key] || 0; const pct = totalStages ? (count / totalStages) * 100 : 0; return <div className="funnel-row" key={stage.key}><div className="funnel-label"><span>{stage.label}</span><strong>{count.toLocaleString()}</strong></div><div className="funnel-track"><span className={`funnel-fill ${stage.tone}`} style={{ width: `${pct}%` }} /></div></div>; })}</div>}
-        <div className="funnel-footnote"><span><CheckCircle2 size={14} /> Based on candidate pipeline stages</span><button onClick={() => onNavigate?.('match')}>View candidates <ArrowRight size={14} /></button></div>
+        <div className="funnel-footnote"><span><CheckCircle2 size={15} /> Based on candidate pipeline stages</span><button onClick={() => navigateTo('candidates')}>View candidates <ArrowRight size={14} /></button></div>
       </article>
 
       <article className="dashboard-panel skills-panel"><PanelHeading title="Top candidate skills" detail="Most common skills from parsed resumes" />
@@ -212,7 +205,7 @@ export default function AnalyticsPage({ onNavigate, onSessionExpired, user, matc
     </section>
 
     <section className="dashboard-grid dashboard-grid-secondary">
-      <article className="dashboard-panel recent-panel"><PanelHeading title="Recent candidates" detail="Latest additions to your talent pool" action={<button className="panel-link" onClick={() => onNavigate?.('match')}>View all <ArrowRight size={13} /></button>} />
+      <article className="dashboard-panel recent-panel"><PanelHeading title="Recent candidates" detail="Latest additions to your talent pool" action={<button className="panel-link" onClick={() => navigateTo('candidates')}>View all <ArrowRight size={14} /></button>} />
         {loading && !hasLoaded ? <div className="panel-loading">Loading candidates…</div> : !loadedSources.candidates ? <div className="empty-panel compact"><strong>{loadErrors.candidates || 'Candidate data unavailable.'}</strong>{retryButton}</div> : recentCandidates.length === 0 ? <div className="empty-panel compact"><strong>No candidates yet.</strong><p>Upload resumes or add your first candidate.</p><button className="inline-dashboard-action" onClick={() => onNavigate?.('upload')}>Upload Resume <ArrowRight size={13} /></button></div> : <div className="table-scroll"><table className="dashboard-table recent-candidates-table"><thead><tr><th>Candidate</th><th>Role</th><th>Stage</th><th>Match</th><th>Added</th></tr></thead><tbody>{recentCandidates.map((candidate) => { const cachedMatch = matchScores[candidateId(candidate)]; const stage = candidate.status || 'Applied'; return <tr key={candidateId(candidate)}><td><div className="candidate-cell"><span className="candidate-avatar">{(candidate.name || '?').slice(0, 1).toUpperCase()}</span><span><strong>{candidate.name || 'Unnamed candidate'}</strong><small>{candidate.email}</small></span></div></td><td className="table-muted">{candidateRole(candidate)}</td><td><span className={`status-badge status-${stage.toLowerCase()}`}>{stage === 'Screened' ? 'Screening' : stage}</span></td><td className="table-match-score">{cachedMatch?.matchScore != null ? `${cachedMatch.matchScore}%` : 'Not assessed'}</td><td className="table-muted">{formatAddedDate(candidate.createdAt, now)}</td></tr>; })}</tbody></table></div>}
       </article>
 

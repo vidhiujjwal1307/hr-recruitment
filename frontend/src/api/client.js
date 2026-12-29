@@ -3,9 +3,13 @@ import axios from 'axios';
 const getApiBaseUrl = () => {
   const rawEnv = import.meta.env.VITE_API_BASE_URL ? String(import.meta.env.VITE_API_BASE_URL).trim() : '';
 
-  if (rawEnv && rawEnv.startsWith('http') && !rawEnv.includes('vercel.app')) {
+  if (rawEnv && rawEnv.startsWith('http')) {
     const cleanEnv = rawEnv.replace(/\/+$/, '');
     return cleanEnv.endsWith('/api') ? cleanEnv : `${cleanEnv}/api`;
+  }
+
+  if (typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname)) {
+    return '/api';
   }
 
   return 'https://hr-recruitment-backend-g3hi.onrender.com/api';
@@ -27,6 +31,23 @@ apiClient.interceptors.request.use((config) => {
 
   return config;
 });
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      const requestUrl = String(error.config?.url || '');
+      if (!requestUrl.startsWith('/auth/') || requestUrl === '/auth/me') {
+        localStorage.removeItem('authToken');
+        localStorage.removeItem('user');
+        if (!window.location.pathname.startsWith('/jobs') && !window.location.pathname.startsWith('/apply/')) {
+          window.dispatchEvent(new CustomEvent('hi-session-expired'));
+        }
+      }
+    }
+    return Promise.reject(error);
+  }
+);
 
 export const uploadResume = async (formData) => {
   const response = await apiClient.post('/resume/upload-resume', formData, {
@@ -149,16 +170,6 @@ export const updateInterviewStatus = async (interviewId, status) => {
 
 export const rescheduleInterview = async (interviewId, scheduleData) => {
   const response = await apiClient.put(`/schedule/${interviewId}`, scheduleData);
-  return response.data;
-};
-
-export const createVideoInterviewRequest = async (data) => {
-  const response = await apiClient.post('/video-interview/request', data);
-  return response.data;
-};
-
-export const getCandidateVideoInterviews = async (candidateId) => {
-  const response = await apiClient.get(`/video-interview/candidate/${candidateId}`);
   return response.data;
 };
 

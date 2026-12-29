@@ -1,56 +1,32 @@
-# RecruitAI 🚀
+# HireSight
 
-An AI-powered HR Recruitment platform featuring intelligent resume parsing, semantic candidate-job matching, automated interview question generation, video interview screening, and recruitment analytics.
+An AI-powered HR recruitment platform with resume parsing, candidate-to-job matching, interview question generation, and interview scheduling.
 
-**Live Demo:** [hr-recruitment-beryl.vercel.app](https://hr-recruitment-beryl.vercel.app)  
-**Backend API:** [hr-recruitment-backend-g3hi.onrender.com](https://hr-recruitment-backend-g3hi.onrender.com/api/health)
+## Features
 
----
+- **Email & Password Auth** — Create an account (Sign Up) and log in with JWT authentication
+- **Resume Parsing & Candidate Q&A** — Extract skills, experience, and contact info from PDF/DOCX resumes and ask Q&A questions
+- **Job Postings Management** — Create, edit, open/close, and delete job postings (plus public careers/apply pages)
+- **Candidate Matching** — Score candidates against job requirements with Groq AI (or keyword overlap fallback)
+- **Interview Scheduling & Questions** — Schedule, reschedule, and track interviews with AI-generated questions
+- **Dashboard & Analytics** — Pipeline breakdown, top skills, and upcoming interviews
 
-## ✨ Features
+## Tech Stack
 
-- ⚡ **Instant Demo Access** — One-click recruiter login for instant testing
-- 🔐 **Google OAuth & Email/Password Auth** — Secure JWT authentication
-- 📄 **AI Resume Parsing & Candidate Q&A** — Automatically extracts skills, experience, and contact info, with AI interactive Q&A
-- 💼 **Job Postings Management** — Create, view, and manage open positions
-- 🤖 **Semantic Skill Matching** — AI-driven match score calculation between candidates and open jobs
-- ❓ **AI Interview Question Generator** — Tailored interview questions based on candidate resume and job requirements
-- 📹 **Video Interview Screening** — Candidates record/upload video responses with AI feedback analysis
-- 🎯 **AI Interview Analysis** — Confidence rating, speaking skills evaluation, and response transcript
-- 📧 **Automated Email Delivery** — Sends interview invitations and scheduling links via SMTP
-- 📊 **Analytics Dashboard** — Visual pipeline tracking candidate distribution and skill metrics
+- **Frontend:** React + Vite + CSS + Lucide Icons
+- **Backend:** Python + FastAPI + Uvicorn + PyMongo + PyJWT + Bcrypt
+- **AI / LLM:** Groq API (Llama 3.3)
+- **Database:** MongoDB (with empty in-memory fallback if offline)
 
----
-
-## 🛠 Tech Stack
-
-**Frontend:** React + Vite + Vanilla CSS + Lucide Icons + Google OAuth  
-**Backend:** Node.js + Express + Mongoose + JWT + Bcrypt  
-**AI / LLM:** Groq API (Llama 3.3) + Google Gemini AI  
-**Hosting:** Vercel (Frontend) + Render (Backend)  
-**Database:** MongoDB Atlas  
-
----
-
-## 🚀 Quick Start
-
-### Local Setup
+## Quick Start
 
 ```bash
-# Clone Repository
-git clone https://github.com/vidhiujjwal1307/hr-recruitment.git
-cd hr-recruitment
-
-# Run Frontend & Backend together
-npm install
-npm run build
-
-# Or run separately:
-
 # Backend (Terminal 1)
 cd backend
-npm install
-npm run dev
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
 
 # Frontend (Terminal 2)
 cd frontend
@@ -58,33 +34,4 @@ npm install
 npm run dev
 ```
 
-
----
-
-## 📖 How It Works
-
-1. **Upload Resume**: Recruiter uploads candidate resume (PDF) → AI parses skills, contact info, and experience.
-2. **Post Jobs**: Recruiter creates a new job listing with required skills and experience.
-3. **Match & Generate Questions**: System calculates AI match score and generates tailored interview questions.
-4. **Schedule & Video Screening**: Recruiter requests a video interview → Candidate receives email link to record response.
-5. **AI Analysis**: AI evaluates candidate video responses for confidence, communication, and key answers.
-6. **Hire**: Recruiter reviews candidate insights on the dashboard and makes hiring decisions.
-
----
-
-## 🎯 Key Highlights
-
-- ✅ **Production Deployed**: Live on Vercel & Render with zero build errors
-- ✅ **AI-Powered Workflows**: Groq LLM & Gemini integration for parsing and match scoring
-- ✅ **Video Interview Evaluation**: Video upload/recording + transcription + AI skill rating
-- ✅ **Multi-Auth Support**: Google OAuth 2.0, Email/Password JWT, and 1-Click Demo Login
-- ✅ **Responsive Design**: Modern, dark-mode glassmorphic interface
-
----
-
-## 📞 Contact & Author
-
-**Author:** Vidhi Ujjwal  
-**Email:** [vidhiujjwal07@gmail.com](mailto:vidhiujjwal07@gmail.com)  
-**GitHub:** [vidhiujjwal1307](https://github.com/vidhiujjwal1307)  
-**LinkedIn:** [vidhiujjwal77](https://linkedin.com/in/vidhiujjwal77)  
+Copy `backend/.env.example` to `backend/.env` and set `MONGO_URI`, `JWT_SECRET`, and `GROQ_API_KEY`.

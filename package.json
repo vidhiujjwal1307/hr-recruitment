@@ -1,9 +1,11 @@
 {
   "name": "hr-recruitment-app",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "scripts": {
     "build": "cd frontend && npm install && npm run build",
-    "start": "cd backend && npm start"
+    "start": "cd backend && .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000",
+    "dev:backend": "cd backend && .venv/bin/uvicorn app.main:app --reload --port 8000",
+    "dev:frontend": "cd frontend && npm run dev"
   }
 }

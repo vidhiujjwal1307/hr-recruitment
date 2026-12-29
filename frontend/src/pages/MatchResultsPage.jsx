@@ -252,7 +252,7 @@ export default function MatchResultsPage({ initialSearch = '', mode = 'candidate
     <div>
       <div className="page-header">
         <h1 className="page-title">{mode === 'interviews' ? 'Interviews' : 'AI Screening'}</h1>
-        <p className="page-subtitle">{mode === 'interviews' ? 'Candidates in the interview stage, with scheduling and video screening tools.' : 'Review candidate matches and AI-powered screening insights.'}</p>
+        <p className="page-subtitle">{mode === 'interviews' ? 'Candidates in the interview stage and scheduling tools.' : 'Review candidate matches and AI-powered screening insights.'}</p>
       </div>
 
       {/* Target Job Selector Card */}

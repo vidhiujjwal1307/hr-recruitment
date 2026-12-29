@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Sparkles, X } from 'lucide-react';
 import { askCandidateQA } from '../api/client';
 
 export default function CandidateQAModal({ candidate, onClose }) {
@@ -7,7 +8,7 @@ export default function CandidateQAModal({ candidate, onClose }) {
   const [messages, setMessages] = useState([
     {
       sender: 'ai',
-      text: `Hello! Ask me any question about **${candidate.name}**'s resume and qualifications.`,
+      text: `Hello! Ask me any question about ${candidate.name}'s resume and qualifications.`,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     },
   ]);
@@ -16,244 +17,85 @@ export default function CandidateQAModal({ candidate, onClose }) {
   const starterPrompts = [
     'What are their top technical skills?',
     'Summarize their work experience',
-    'What backend frameworks do they know best?',
-    'Has this candidate led teams or projects?',
     'What is their educational background?',
   ];
 
   const handleAsk = async (promptToUse) => {
     const qText = promptToUse || question;
     if (!qText.trim()) return;
-
     const candidateId = candidate._id || candidate.id;
-    const userMsg = {
-      sender: 'user',
-      text: qText,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    };
-
-    setMessages((prev) => [...prev, userMsg]);
+    setMessages((prev) => [...prev, { sender: 'user', text: qText, timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }]);
     if (!promptToUse) setQuestion('');
     setLoading(true);
     setError('');
-
     try {
       const res = await askCandidateQA(candidateId, qText);
       if (res.success && res.data) {
-        const aiMsg = {
-          sender: 'ai',
-          text: res.data.answer,
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        };
-        setMessages((prev) => [...prev, aiMsg]);
+        setMessages((prev) => [...prev, { sender: 'ai', text: res.data.answer, timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }]);
       } else {
         setError(res.message || 'Failed to retrieve answer from resume.');
       }
     } catch (err) {
-      console.error(err);
       setError(err.response?.data?.message || 'Error executing candidate Q&A.');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleKeyDown = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleAsk();
-    }
-  };
-
   return (
-    <div style={{
-      position: 'fixed',
-      inset: 0,
-      background: 'rgba(0, 0, 0, 0.75)',
-      backdropFilter: 'blur(8px)',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      zIndex: 1000,
-      padding: '1.5rem',
-    }}>
-      <div style={{
-        background: '#121824',
-        border: '1px solid rgba(99, 102, 241, 0.3)',
-        borderRadius: '16px',
-        width: '100%',
-        maxWidth: '720px',
-        maxHeight: '85vh',
-        display: 'flex',
-        flexDirection: 'column',
-        boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.6)',
-        overflow: 'hidden',
-      }}>
-        {/* Header */}
-        <div style={{
-          padding: '1.25rem 1.5rem',
-          borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          background: 'rgba(255, 255, 255, 0.02)',
-        }}>
+    <div className="detail-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="detail-modal" style={{ maxWidth: '680px', padding: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        <div className="detail-modal-header" style={{ padding: '20px 24px' }}>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-              <span style={{ fontSize: '1.25rem' }}>💬</span>
-              <h3 style={{ fontSize: '1.2rem', fontWeight: 700, color: '#fff', margin: 0 }}>
-                RAG Candidate Q&A — {candidate.name}
-              </h3>
-            </div>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.825rem', marginTop: '0.2rem', margin: 0 }}>
-              Answers generated using candidate resume raw text & AI context model.
-            </p>
+            <div className="eyebrow"><Sparkles size={12} /> Resume AI Q&amp;A</div>
+            <h2>{candidate.name}</h2>
+            <p>Answers grounded in this candidate&apos;s uploaded resume.</p>
           </div>
-          <button
-            onClick={onClose}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: '#9ca3af',
-              fontSize: '1.5rem',
-              cursor: 'pointer',
-              lineHeight: 1,
-              padding: '0.25rem',
-            }}
-          >
-            &times;
-          </button>
+          <button className="icon-button" onClick={onClose} aria-label="Close"><X size={20} /></button>
         </div>
 
-        {/* Quick starter prompts */}
-        <div style={{
-          padding: '0.75rem 1.5rem',
-          borderBottom: '1px solid rgba(255, 255, 255, 0.05)',
-          background: 'rgba(99, 102, 241, 0.03)',
-          display: 'flex',
-          gap: '0.5rem',
-          overflowX: 'auto',
-          whiteSpace: 'nowrap',
-        }}>
-          <span style={{ fontSize: '0.75rem', color: '#818cf8', fontWeight: 600, display: 'flex', alignItems: 'center', marginRight: '0.25rem' }}>
-            💡 Quick:
-          </span>
-          {starterPrompts.map((prompt, idx) => (
-            <button
-              key={idx}
-              onClick={() => handleAsk(prompt)}
-              disabled={loading}
-              style={{
-                background: 'rgba(255, 255, 255, 0.06)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                borderRadius: '16px',
-                color: '#d1d5db',
-                padding: '0.3rem 0.75rem',
-                fontSize: '0.775rem',
-                cursor: 'pointer',
-                transition: 'all 0.2s ease',
-              }}
-            >
+        <div style={{ padding: '12px 24px', background: 'var(--bg-inset)', borderBottom: '1px solid var(--border-subtle)', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          {starterPrompts.map((prompt) => (
+            <button key={prompt} className="btn-secondary" style={{ minHeight: '30px', padding: '0 12px', fontSize: '12.5px', borderRadius: '999px' }} onClick={() => handleAsk(prompt)} disabled={loading}>
               {prompt}
             </button>
           ))}
         </div>
 
-        {/* Message Log */}
-        <div style={{
-          flex: 1,
-          padding: '1.5rem',
-          overflowY: 'auto',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '1rem',
-          minHeight: '260px',
-        }}>
-          {messages.map((msg, index) => (
-            <div
-              key={index}
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: msg.sender === 'user' ? 'flex-end' : 'flex-start',
-              }}
-            >
+        <div style={{ flex: 1, padding: '20px 24px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '12px', minHeight: '240px', maxHeight: '420px' }}>
+          {messages.map((msg, idx) => (
+            <div key={idx} style={{ display: 'flex', flexDirection: 'column', alignItems: msg.sender === 'user' ? 'flex-end' : 'flex-start' }}>
               <div style={{
-                maxWidth: '85%',
-                padding: '0.85rem 1.1rem',
+                maxWidth: '84%',
+                padding: '11px 14px',
                 borderRadius: '12px',
-                background: msg.sender === 'user' ? 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)' : 'rgba(255, 255, 255, 0.05)',
-                border: msg.sender === 'user' ? 'none' : '1px solid rgba(255, 255, 255, 0.08)',
-                color: '#fff',
-                fontSize: '0.9rem',
-                lineHeight: '1.5',
+                background: msg.sender === 'user' ? 'var(--accent)' : 'var(--bg-inset)',
+                border: msg.sender === 'user' ? 'none' : '1px solid var(--border-color)',
+                color: msg.sender === 'user' ? '#FFFFFF' : 'var(--text-main)',
+                fontSize: '13.5px',
+                lineHeight: 1.55,
                 whiteSpace: 'pre-wrap',
               }}>
                 {msg.text}
               </div>
-              <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '0.25rem', padding: '0 0.25rem' }}>
-                {msg.timestamp}
-              </span>
+              <span style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>{msg.timestamp}</span>
             </div>
           ))}
-
-          {loading && (
-            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', color: '#c084fc', fontSize: '0.875rem' }}>
-              <span style={{ animation: 'spin 1s linear infinite' }}>⚡</span> Searching candidate resume with AI...
-            </div>
-          )}
-
-          {error && (
-            <div style={{
-              background: 'rgba(239, 68, 68, 0.15)',
-              border: '1px solid rgba(239, 68, 68, 0.3)',
-              color: '#f87171',
-              padding: '0.75rem 1rem',
-              borderRadius: '8px',
-              fontSize: '0.85rem',
-            }}>
-              ⚠️ {error}
-            </div>
-          )}
+          {loading && <div style={{ fontSize: '13px', color: 'var(--accent)' }}>Searching resume…</div>}
+          {error && <div className="state error" style={{ marginBottom: 0 }}>{error}</div>}
         </div>
 
-        {/* Input Bar */}
-        <div style={{
-          padding: '1rem 1.5rem',
-          borderTop: '1px solid rgba(255, 255, 255, 0.08)',
-          background: 'rgba(0, 0, 0, 0.2)',
-          display: 'flex',
-          gap: '0.75rem',
-        }}>
+        <div style={{ padding: '16px 24px', borderTop: '1px solid var(--border-subtle)', display: 'flex', gap: '10px', alignItems: 'flex-end' }}>
           <textarea
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder={`Ask a question about ${candidate.name}'s experience, education, or skills...`}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleAsk(); } }}
+            placeholder={`Ask about ${candidate.name}'s skills, experience, or education...`}
             rows={2}
-            style={{
-              flex: 1,
-              background: 'rgba(255, 255, 255, 0.04)',
-              border: '1px solid var(--border-color)',
-              borderRadius: '8px',
-              color: '#fff',
-              padding: '0.75rem',
-              fontSize: '0.9rem',
-              resize: 'none',
-              outline: 'none',
-            }}
+            style={{ resize: 'none' }}
           />
-          <button
-            onClick={() => handleAsk()}
-            disabled={loading || !question.trim()}
-            className="btn-primary"
-            style={{
-              alignSelf: 'center',
-              padding: '0.75rem 1.25rem',
-              fontSize: '0.9rem',
-              opacity: loading || !question.trim() ? 0.6 : 1,
-            }}
-          >
-            {loading ? 'Asking...' : 'Ask AI'}
+          <button className="primary" onClick={() => handleAsk()} disabled={loading || !question.trim()} style={{ flex: 'none' }}>
+            {loading ? 'Asking…' : 'Ask'}
           </button>
         </div>
       </div>
