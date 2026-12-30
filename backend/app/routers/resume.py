@@ -517,6 +517,7 @@ async def handle_get_analytics():
         else:
             candidate_list = serialize_doc(store.candidates)
             job_list = serialize_doc(store.jobs)
+            interview_list = serialize_doc(store.interviews)
 
         pipeline_counts = {
             "Applied": 0,

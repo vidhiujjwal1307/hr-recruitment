@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.auth_utils import require_auth
-from app.database import close_db, connect_db, format_iso, utc_now
+from app.database import close_db, connect_db, format_iso, is_db_connected, utc_now
 from app.routers import (
     auth,
     jobs,
@@ -131,4 +131,8 @@ app.add_api_route(
 
 @app.get("/api/health", tags=["Health"])
 async def health_check():
-    return {"status": "ok", "timestamp": format_iso(utc_now())}
+    return {
+        "status": "ok",
+        "database": "connected" if is_db_connected() else "fallback",
+        "timestamp": format_iso(utc_now()),
+    }

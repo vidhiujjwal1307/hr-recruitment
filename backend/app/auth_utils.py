@@ -28,8 +28,11 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 
 def sign_token(user: Dict[str, Any]) -> str:
     now = datetime.now(timezone.utc)
+    user_id = str(user.get("_id") or user.get("id") or "")
+    if not user_id:
+        raise ValueError("User record is missing an account identifier.")
     payload = {
-        "userId": str(user["_id"]),
+        "userId": user_id,
         "email": user.get("email", ""),
         "iat": int(now.timestamp()),
         "exp": int((now + timedelta(days=JWT_EXPIRY_DAYS)).timestamp()),
