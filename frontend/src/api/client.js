@@ -12,7 +12,9 @@ const getApiBaseUrl = () => {
     return '/api';
   }
 
-  return 'https://hr-recruitment-backend-g3hi.onrender.com/api';
+  throw new Error(
+    'VITE_API_BASE_URL is not configured. Set it to the public FastAPI backend URL and redeploy.'
+  );
 };
 
 const API_BASE = getApiBaseUrl();
